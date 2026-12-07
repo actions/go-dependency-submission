@@ -28,7 +28,7 @@
   },
   "homepage": "https://github.com/actions/go-dependency-submission#readme",
   "devDependencies": {
-    "@babel/core": "^7.26.10",
+    "@babel/core": "^7.29.6",
     "@babel/preset-env": "^7.26.9",
     "@babel/preset-typescript": "^7.27.0",
     "@types/jest": "^27.5.2",
@@ -54,6 +54,6 @@
     "packageurl-js": "^0.0.6"
   },
   "overrides": {
-    "undici": "^6.27.0"
+    "undici": "^6.29.1"
   }
 }
