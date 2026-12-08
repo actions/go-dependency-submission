@@ -3,6 +3,8 @@
 This GitHub Action calculates dependencies for a Go build-target (a Go file with a
 `main` function) and submits the list to the [Dependency submission API](https://docs.github.com/en/code-security/supply-chain-security/understanding-your-software-supply-chain/using-the-dependency-submission-api). Dependencies then appear in your repository's dependency graph, and you'll receive Dependabot alerts and updates for vulnerable or out-of-date dependencies.
 
+Version 3 runs on Node.js 24 and requires Actions runner v2.327.1 or later.
+
 ### Running locally
 
 Because we are checking in the Typescript output, you may see check failures if you don't generate the contents of `dist/` in a similar manner to our CI check. You can easily rectify this by regenerating in a codespace and using what we use in our workflow YAML:
@@ -41,7 +43,7 @@ jobs:
           go-version: ">=1.18.0"
 
       - name: Run snapshot action
-        uses: actions/go-dependency-submission@v2
+        uses: actions/go-dependency-submission@v3
         with:
             # Required: Define the repo path to the go.mod file used by the
             # build target
@@ -56,14 +58,17 @@ jobs:
 
 ### Snapshot commit and ref
 
-The `main` branch supports the optional `snapshot-sha` and `snapshot-ref`
-inputs, planned for v3.0.0, to override the commit and ref associated with the
-snapshot.
+The optional `snapshot-sha` and `snapshot-ref` inputs override the commit and
+ref associated with the snapshot.
 
 For compatibility, the previously accepted `sha` and `ref` inputs are used
 when the corresponding `snapshot-*` input is empty. If neither is provided,
 the value comes from the workflow context. The legacy inputs are undeclared
 and may cause GitHub Actions warnings.
+
+The optional `detector-name`, `detector-version`, and `detector-url` inputs
+override the detector metadata. Provide all three together; if none are
+provided, the action uses its default detector metadata.
 
 ### Accessing Private Go Modules
 
@@ -130,7 +135,7 @@ jobs:
         run: git config --global url.https://${{ secrets.GH_ACCESS_TOKEN }}@github.com/.insteadOf https://github.com/
 
       - name: Run snapshot action
-        uses: actions/go-dependency-submission@v2
+        uses: actions/go-dependency-submission@v3
         with:
             # Required: Define the repo path to the go.mod file used by the
             # build target
