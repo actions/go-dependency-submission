@@ -40,7 +40,7 @@ describe('processGoIndirectDependencies', () => {
         type: 'golang',
         name: 'sys',
         namespace: 'golang.org/x',
-        version: 'v0.0.0-20210630005230-0f9fa26af87c',
+        version: 'v0.1.0',
         qualifiers: null,
         subpath: null
       },
@@ -65,7 +65,7 @@ describe('processGoIndirectDependencies', () => {
 })
 
 describe('processGoGraph', () => {
-  test.only('run in go-example', async () => {
+  test('run in go-example', async () => {
     const directDeps = await processGoDirectDependencies(
       'go-example',
       'cmd/octocat.go'
