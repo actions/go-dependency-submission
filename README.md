@@ -54,6 +54,17 @@ jobs:
             go-build-target: go-example/cmd/octocat.go
 ```
 
+### Snapshot commit and ref
+
+The `main` branch supports the optional `snapshot-sha` and `snapshot-ref`
+inputs, planned for v3.0.0, to override the commit and ref associated with the
+snapshot.
+
+For compatibility, the previously accepted `sha` and `ref` inputs are used
+when the corresponding `snapshot-*` input is empty. If neither is provided,
+the value comes from the workflow context. The legacy inputs are undeclared
+and may cause GitHub Actions warnings.
+
 ### Accessing Private Go Modules
 
 This action will fail if your `go.mod` contains private Go modules.
