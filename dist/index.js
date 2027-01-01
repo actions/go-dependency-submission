@@ -294,7 +294,9 @@ function processGoGraph(goModDir, directDependencies, indirectDependencies) {
     return __awaiter(this, void 0, void 0, function* () {
         console.log(`Running 'go mod graph' in ${goModDir}`);
         const goModGraph = yield exec.getExecOutput('go', ['mod', 'graph'], {
-            cwd: goModDir
+            cwd: goModDir,
+            silent: true,
+            ignoreReturnCode: true // so that stderr gets reported below
         });
         if (goModGraph.exitCode !== 0) {
             core.error(goModGraph.stderr);
@@ -356,7 +358,7 @@ function processGoIndirectDependencies(goModDir, goBuildTarget) {
 exports.processGoIndirectDependencies = processGoIndirectDependencies;
 function processGoList(goModDir, goBuildTarget, goListTemplate) {
     return __awaiter(this, void 0, void 0, function* () {
-        const goList = yield exec.getExecOutput('go', ['list', '-deps', '-f', goListTemplate, goBuildTarget], { cwd: goModDir });
+        const goList = yield exec.getExecOutput('go', ['list', '-deps', '-f', goListTemplate, goBuildTarget], { cwd: goModDir, silent: true, ignoreReturnCode: true });
         if (goList.exitCode !== 0) {
             core.error(goList.stderr);
             core.setFailed("'go list' failed!");
