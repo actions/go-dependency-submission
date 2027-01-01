@@ -1,16 +1,12 @@
-import {
-  processGoGraph,
-  processGoDirectDependencies,
-  processGoIndirectDependencies
-} from './process'
+import { processGoGraph, processGoDependencies } from './process'
 
 // NOTE: these tests all require "go" to be installed and available on the PATH!
 //
 jest.setTimeout(60_000)
 
-describe('processGoDirectDependencies', () => {
+describe('processGoDependencies direct', () => {
   test('run in go-example', async () => {
-    const purls = await processGoDirectDependencies(
+    const { directDependencies: purls } = await processGoDependencies(
       'go-example',
       'cmd/octocat.go'
     )
@@ -28,9 +24,9 @@ describe('processGoDirectDependencies', () => {
   })
 })
 
-describe('processGoIndirectDependencies', () => {
+describe('processGoDependencies indirect', () => {
   test('run in go-example', async () => {
-    const purls = await processGoIndirectDependencies(
+    const { indirectDependencies: purls } = await processGoDependencies(
       'go-example',
       'cmd/octocat.go'
     )
@@ -66,14 +62,10 @@ describe('processGoIndirectDependencies', () => {
 
 describe('processGoGraph', () => {
   test.only('run in go-example', async () => {
-    const directDeps = await processGoDirectDependencies(
-      'go-example',
-      'cmd/octocat.go'
-    )
-    const indirectDeps = await processGoIndirectDependencies(
-      'go-example',
-      'cmd/octocat.go'
-    )
+    const {
+      directDependencies: directDeps,
+      indirectDependencies: indirectDeps
+    } = await processGoDependencies('go-example', 'cmd/octocat.go')
     const cache = await processGoGraph('go-example', directDeps, indirectDeps)
 
     // we expect the number of direct dependencies + indirect

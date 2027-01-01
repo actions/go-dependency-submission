@@ -8,11 +8,7 @@ import {
   submitSnapshot
 } from '@github/dependency-submission-toolkit'
 
-import {
-  processGoGraph,
-  processGoDirectDependencies,
-  processGoIndirectDependencies
-} from './process'
+import { processGoGraph, processGoDependencies } from './process'
 
 async function main () {
   const goModPath = path.normalize(
@@ -44,11 +40,8 @@ async function main () {
     }
   }
 
-  const directDeps = await processGoDirectDependencies(goModDir, goBuildTarget)
-  const indirectDeps = await processGoIndirectDependencies(
-    goModDir,
-    goBuildTarget
-  )
+  const { directDependencies: directDeps, indirectDependencies: indirectDeps } =
+    await processGoDependencies(goModDir, goBuildTarget)
   const packageCache = await processGoGraph(goModDir, directDeps, indirectDeps)
   // if using the pseudotargets "all" or "./...", use the path to go.mod as filepath
   const filepath =
