@@ -53,46 +53,28 @@ export async function processGoGraph (
   return cache
 }
 
-// For a specific Go _build target_, these templates list dependencies used to
-// in the build target. It does not provide association between the
-// dependencies (i.e. which dependencies depend on which)
+// For a specific Go _build target_, this template lists dependencies used in
+// the build target, prefixed with "direct" or "indirect" so a single
+// 'go list' run replaces the previous two. It does not provide association
+// between the dependencies (i.e. which dependencies depend on which)
 // eslint-disable-next-line quotes
 // eslint-disable-next-line no-useless-escape
-const GO_DIRECT_DEPS_TEMPLATE =
-  '{{define "M"}}{{if not .Indirect}}{{.Path}}@{{.Version}}{{end}}{{end}}{{with .Module}}{{if not .Main}}{{if .Replace}}{{template "M" .Replace}}{{else}}{{template "M" .}}{{end}}{{end}}{{end}}'
-// eslint-disable-next-line quotes
-// eslint-disable-next-line no-useless-escape
-const GO_INDIRECT_DEPS_TEMPLATE =
-  '{{define "M"}}{{if .Indirect}}{{.Path}}@{{.Version}}{{end}}{{end}}{{with .Module}}{{if not .Main}}{{if .Replace}}{{template "M" .Replace}}{{else}}{{template "M" .}}{{end}}{{end}}{{end}}'
+const GO_DEPS_TEMPLATE =
+  '{{define "D"}}direct {{.Path}}@{{.Version}}{{end}}{{define "I"}}indirect {{.Path}}@{{.Version}}{{end}}{{with .Module}}{{if not .Main}}{{if .Replace}}{{if .Indirect}}{{template "I" .Replace}}{{else}}{{template "D" .Replace}}{{end}}{{else}}{{if .Indirect}}{{template "I" .}}{{else}}{{template "D" .}}{{end}}{{end}}{{end}}{{end}}'
 
-export async function processGoDirectDependencies (
+export async function processGoDependencies (
   goModDir: string,
   goBuildTarget: string
-): Promise<Array<PackageURL>> {
+): Promise<{
+  directDependencies: Array<PackageURL>
+  indirectDependencies: Array<PackageURL>
+}> {
   console.log(
-    `go direct package detection in ${goModDir} on build target ${goBuildTarget}`
+    `go package detection in ${goModDir} on build target ${goBuildTarget}`
   )
-  return processGoList(goModDir, goBuildTarget, GO_DIRECT_DEPS_TEMPLATE)
-}
-
-export async function processGoIndirectDependencies (
-  goModDir: string,
-  goBuildTarget: string
-): Promise<Array<PackageURL>> {
-  console.log(
-    `go indirect package detection in ${goModDir} on build target ${goBuildTarget}`
-  )
-  return processGoList(goModDir, goBuildTarget, GO_INDIRECT_DEPS_TEMPLATE)
-}
-
-async function processGoList (
-  goModDir: string,
-  goBuildTarget: string,
-  goListTemplate: string
-): Promise<Array<PackageURL>> {
   const goList = await exec.getExecOutput(
     'go',
-    ['list', '-deps', '-f', goListTemplate, goBuildTarget],
+    ['list', '-deps', '-f', GO_DEPS_TEMPLATE, goBuildTarget],
     { cwd: goModDir }
   )
   if (goList.exitCode !== 0) {
@@ -101,5 +83,15 @@ async function processGoList (
     throw new Error("Failed to execute 'go list'")
   }
 
-  return parseGoList(goList.stdout)
+  const direct: string[] = []
+  const indirect: string[] = []
+  goList.stdout.split('\n').forEach((line) => {
+    if (line.startsWith('direct ')) direct.push(line.slice(7))
+    else if (line.startsWith('indirect ')) indirect.push(line.slice(9))
+  })
+
+  return {
+    directDependencies: parseGoList(direct.join('\n')),
+    indirectDependencies: parseGoList(indirect.join('\n'))
+  }
 }

@@ -72,8 +72,7 @@ function main() {
                 }
             }
         }
-        const directDeps = yield (0, process_1.processGoDirectDependencies)(goModDir, goBuildTarget);
-        const indirectDeps = yield (0, process_1.processGoIndirectDependencies)(goModDir, goBuildTarget);
+        const { directDependencies: directDeps, indirectDependencies: indirectDeps } = yield (0, process_1.processGoDependencies)(goModDir, goBuildTarget);
         const packageCache = yield (0, process_1.processGoGraph)(goModDir, directDeps, indirectDeps);
         // if using the pseudotargets "all" or "./...", use the path to go.mod as filepath
         const filepath = goBuildTarget === 'all' || goBuildTarget === './...'
@@ -284,7 +283,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", ({ value: true }));
-exports.processGoIndirectDependencies = exports.processGoDirectDependencies = exports.processGoGraph = void 0;
+exports.processGoDependencies = exports.processGoGraph = void 0;
 const exec = __importStar(__nccwpck_require__(1514));
 const core = __importStar(__nccwpck_require__(2186));
 const dependency_submission_toolkit_1 = __nccwpck_require__(3415);
@@ -331,40 +330,37 @@ function processGoGraph(goModDir, directDependencies, indirectDependencies) {
     });
 }
 exports.processGoGraph = processGoGraph;
-// For a specific Go _build target_, these templates list dependencies used to
-// in the build target. It does not provide association between the
-// dependencies (i.e. which dependencies depend on which)
+// For a specific Go _build target_, this template lists dependencies used in
+// the build target, prefixed with "direct" or "indirect" so a single
+// 'go list' run replaces the previous two. It does not provide association
+// between the dependencies (i.e. which dependencies depend on which)
 // eslint-disable-next-line quotes
 // eslint-disable-next-line no-useless-escape
-const GO_DIRECT_DEPS_TEMPLATE = '{{define "M"}}{{if not .Indirect}}{{.Path}}@{{.Version}}{{end}}{{end}}{{with .Module}}{{if not .Main}}{{if .Replace}}{{template "M" .Replace}}{{else}}{{template "M" .}}{{end}}{{end}}{{end}}';
-// eslint-disable-next-line quotes
-// eslint-disable-next-line no-useless-escape
-const GO_INDIRECT_DEPS_TEMPLATE = '{{define "M"}}{{if .Indirect}}{{.Path}}@{{.Version}}{{end}}{{end}}{{with .Module}}{{if not .Main}}{{if .Replace}}{{template "M" .Replace}}{{else}}{{template "M" .}}{{end}}{{end}}{{end}}';
-function processGoDirectDependencies(goModDir, goBuildTarget) {
+const GO_DEPS_TEMPLATE = '{{define "D"}}direct {{.Path}}@{{.Version}}{{end}}{{define "I"}}indirect {{.Path}}@{{.Version}}{{end}}{{with .Module}}{{if not .Main}}{{if .Replace}}{{if .Indirect}}{{template "I" .Replace}}{{else}}{{template "D" .Replace}}{{end}}{{else}}{{if .Indirect}}{{template "I" .}}{{else}}{{template "D" .}}{{end}}{{end}}{{end}}{{end}}';
+function processGoDependencies(goModDir, goBuildTarget) {
     return __awaiter(this, void 0, void 0, function* () {
-        console.log(`go direct package detection in ${goModDir} on build target ${goBuildTarget}`);
-        return processGoList(goModDir, goBuildTarget, GO_DIRECT_DEPS_TEMPLATE);
-    });
-}
-exports.processGoDirectDependencies = processGoDirectDependencies;
-function processGoIndirectDependencies(goModDir, goBuildTarget) {
-    return __awaiter(this, void 0, void 0, function* () {
-        console.log(`go indirect package detection in ${goModDir} on build target ${goBuildTarget}`);
-        return processGoList(goModDir, goBuildTarget, GO_INDIRECT_DEPS_TEMPLATE);
-    });
-}
-exports.processGoIndirectDependencies = processGoIndirectDependencies;
-function processGoList(goModDir, goBuildTarget, goListTemplate) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const goList = yield exec.getExecOutput('go', ['list', '-deps', '-f', goListTemplate, goBuildTarget], { cwd: goModDir });
+        console.log(`go package detection in ${goModDir} on build target ${goBuildTarget}`);
+        const goList = yield exec.getExecOutput('go', ['list', '-deps', '-f', GO_DEPS_TEMPLATE, goBuildTarget], { cwd: goModDir });
         if (goList.exitCode !== 0) {
             core.error(goList.stderr);
             core.setFailed("'go list' failed!");
             throw new Error("Failed to execute 'go list'");
         }
-        return (0, parse_1.parseGoList)(goList.stdout);
+        const direct = [];
+        const indirect = [];
+        goList.stdout.split('\n').forEach((line) => {
+            if (line.startsWith('direct '))
+                direct.push(line.slice(7));
+            else if (line.startsWith('indirect '))
+                indirect.push(line.slice(9));
+        });
+        return {
+            directDependencies: (0, parse_1.parseGoList)(direct.join('\n')),
+            indirectDependencies: (0, parse_1.parseGoList)(indirect.join('\n'))
+        };
     });
 }
+exports.processGoDependencies = processGoDependencies;
 
 
 /***/ }),
