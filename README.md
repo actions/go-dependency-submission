@@ -36,9 +36,11 @@ jobs:
       - name: 'Checkout Repository'
         uses: actions/checkout@v3
 
-      - uses: actions/setup-go@v3
+      - uses: actions/setup-go@v7
         with:
           go-version: ">=1.18.0"
+          # Needed when go.mod is not at the repository root
+          cache-dependency-path: go-example/go.sum
 
       - name: Run snapshot action
         uses: actions/go-dependency-submission@v2
@@ -110,9 +112,11 @@ jobs:
       - name: 'Checkout Repository'
         uses: actions/checkout@v3
 
-      - uses: actions/setup-go@v3
+      - uses: actions/setup-go@v7
         with:
           go-version: ">=1.18.0"
+          # Needed when go.mod is not at the repository root
+          cache-dependency-path: go-example/go.sum
 
       # Authentication step
       - name: Authenticate with GitHub
