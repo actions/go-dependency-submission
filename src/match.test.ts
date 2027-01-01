@@ -1,7 +1,7 @@
 import { PackageURL } from 'packageurl-js'
 import { PackageCache } from '@github/dependency-submission-toolkit'
 
-import { findMatchingPackage } from './match'
+import { findMatchingPackage, indexByModulePath } from './match'
 
 describe('findMatchingPackage', () => {
   test('disambiguates packages that share a name but have different namespaces', () => {
@@ -13,7 +13,7 @@ describe('findMatchingPackage', () => {
       'pkg:golang/github.com/json-iterator/go@v1.1.12'
     )
 
-    const match = findMatchingPackage(cache, childPkg)
+    const match = findMatchingPackage(indexByModulePath(cache), childPkg)
 
     expect(match).not.toBeUndefined()
     expect(match?.packageURL.toString()).toEqual(
@@ -33,7 +33,7 @@ describe('findMatchingPackage', () => {
 
     const childPkg = PackageURL.fromString('pkg:golang/go@v1.0.0')
 
-    const match = findMatchingPackage(cache, childPkg)
+    const match = findMatchingPackage(indexByModulePath(cache), childPkg)
 
     expect(match?.packageURL.toString()).toEqual('pkg:golang/go@v1.0.0')
   })
@@ -46,7 +46,7 @@ describe('findMatchingPackage', () => {
       'pkg:golang/github.com/fatih/color@v1.13.0'
     )
 
-    const match = findMatchingPackage(cache, childPkg)
+    const match = findMatchingPackage(indexByModulePath(cache), childPkg)
 
     expect(match?.packageURL.toString()).toEqual(
       'pkg:golang/github.com/fatih/color@v1.13.0'
@@ -61,6 +61,8 @@ describe('findMatchingPackage', () => {
       'pkg:golang/github.com/missing/pkg@v1.0.0'
     )
 
-    expect(findMatchingPackage(cache, childPkg)).toBeUndefined()
+    expect(
+      findMatchingPackage(indexByModulePath(cache), childPkg)
+    ).toBeUndefined()
   })
 })
