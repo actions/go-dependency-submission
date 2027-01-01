@@ -151,27 +151,34 @@ main();
 "use strict";
 
 Object.defineProperty(exports, "__esModule", ({ value: true }));
-exports.findMatchingPackage = void 0;
+exports.findMatchingPackage = exports.indexByModulePath = void 0;
+// A null namespace and an undefined one are equivalent
+const modulePath = (purl) => { var _a; return `${(_a = purl.namespace) !== null && _a !== void 0 ? _a : ''}/${purl.name}`; };
 /**
- * Finds the package in the cache that matches the given child PURL on both
- * name and namespace. Treats null and undefined namespaces as equivalent so
- * Go modules sharing a name (e.g. those ending in /go) are disambiguated.
+ * Indexes the cache once by namespace+name (which uniquely identifies a Go
+ * module), to avoid scanning the whole cache for every edge of the graph.
  */
-function findMatchingPackage(cache, childPkg) {
-    const matches = cache
-        .packagesMatching({ name: childPkg.name })
-        .filter((p) => { var _a, _b; return ((_a = p.packageURL.namespace) !== null && _a !== void 0 ? _a : null) === ((_b = childPkg.namespace) !== null && _b !== void 0 ? _b : null); });
-    if (matches.length === 0)
+function indexByModulePath(cache) {
+    const index = new Map();
+    for (const pkg of cache.packagesMatching({})) {
+        const key = modulePath(pkg.packageURL);
+        const entry = index.get(key);
+        if (entry)
+            entry.push(pkg);
+        else
+            index.set(key, [pkg]);
+    }
+    return index;
+}
+exports.indexByModulePath = indexByModulePath;
+function findMatchingPackage(index, childPkg) {
+    const matches = index.get(modulePath(childPkg));
+    if (!matches)
         return undefined;
     if (matches.length !== 1) {
         throw new Error('assertion failed: expected no more than one package in cache with namespace+name. ' +
             'Found: ' +
-            JSON.stringify(matches) +
-            ' for ' +
-            JSON.stringify({
-                name: childPkg.name,
-                namespace: childPkg.namespace
-            }));
+            JSON.stringify(matches));
     }
     return matches[0];
 }
@@ -309,6 +316,7 @@ function processGoGraph(goModDir, directDependencies, indirectDependencies) {
         indirectDependencies.forEach((pkg) => {
             cache.package(pkg);
         });
+        const index = (0, match_1.indexByModulePath)(cache);
         const packageAssocList = (0, parse_1.parseGoModGraph)(goModGraph.stdout);
         packageAssocList.forEach(([parentPkg, childPkg]) => {
             /* Look up the parent package in the cache. go mod graph will return
@@ -321,7 +329,7 @@ function processGoGraph(goModDir, directDependencies, indirectDependencies) {
              * version specified by go mod graph is not guaranteed to be the one
              * selected when building Go build targets, so we match on
              * namespace+name (which uniquely identifies a Go module). */
-            const match = (0, match_1.findMatchingPackage)(cache, childPkg);
+            const match = (0, match_1.findMatchingPackage)(index, childPkg);
             if (!match)
                 return;
             // create the dependency relationship

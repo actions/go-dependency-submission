@@ -57,6 +57,7 @@ function processGoGraph(goModDir, directDependencies, indirectDependencies) {
         indirectDependencies.forEach((pkg) => {
             cache.package(pkg);
         });
+        const index = (0, match_1.indexByModulePath)(cache);
         const packageAssocList = (0, parse_1.parseGoModGraph)(goModGraph.stdout);
         packageAssocList.forEach(([parentPkg, childPkg]) => {
             /* Look up the parent package in the cache. go mod graph will return
@@ -69,7 +70,7 @@ function processGoGraph(goModDir, directDependencies, indirectDependencies) {
              * version specified by go mod graph is not guaranteed to be the one
              * selected when building Go build targets, so we match on
              * namespace+name (which uniquely identifies a Go module). */
-            const match = (0, match_1.findMatchingPackage)(cache, childPkg);
+            const match = (0, match_1.findMatchingPackage)(index, childPkg);
             if (!match)
                 return;
             // create the dependency relationship

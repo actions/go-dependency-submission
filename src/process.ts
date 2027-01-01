@@ -5,7 +5,7 @@ import * as core from '@actions/core'
 import { PackageCache } from '@github/dependency-submission-toolkit'
 
 import { parseGoModGraph, parseGoList } from './parse'
-import { findMatchingPackage } from './match'
+import { findMatchingPackage, indexByModulePath } from './match'
 
 export async function processGoGraph (
   goModDir: string,
@@ -31,6 +31,8 @@ export async function processGoGraph (
     cache.package(pkg)
   })
 
+  const index = indexByModulePath(cache)
+
   const packageAssocList = parseGoModGraph(goModGraph.stdout)
   packageAssocList.forEach(([parentPkg, childPkg]) => {
     /* Look up the parent package in the cache. go mod graph will return
@@ -43,7 +45,7 @@ export async function processGoGraph (
      * version specified by go mod graph is not guaranteed to be the one
      * selected when building Go build targets, so we match on
      * namespace+name (which uniquely identifies a Go module). */
-    const match = findMatchingPackage(cache, childPkg)
+    const match = findMatchingPackage(index, childPkg)
     if (!match) return
 
     // create the dependency relationship
